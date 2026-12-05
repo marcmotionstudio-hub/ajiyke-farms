@@ -1,13 +1,57 @@
+import { useState, useEffect } from 'react';
 import { useParams, Link } from 'react-router-dom';
-import { ArrowLeft, Plus, ShieldCheck, Truck } from 'lucide-react';
-import { mockProducts } from '../data/mockProducts';
+import { ArrowLeft, Plus, ShieldCheck, Truck, Loader2 } from 'lucide-react';
+import { supabase } from '../lib/supabase';
 import { useCart } from '../context/CartContext';
+import { useAuth } from '../context/AuthContext'; // <-- Added
+
+type Product = {
+  id: string;
+  name: string;
+  slug: string;
+  description: string;
+  price: number;
+  unit: string;
+  image_url: string;
+  is_available: boolean;
+  category: { name: string } | null;
+};
 
 export default function ProductDetails() {
   const { slug } = useParams();
   const { addToCart } = useCart();
+  const { user, openAuthModal } = useAuth(); // <-- Added
   
-  const product = mockProducts.find(p => p.slug === slug);
+  const [product, setProduct] = useState<Product | null>(null);
+  const [loading, setLoading] = useState(true);
+
+  useEffect(() => {
+    async function fetchProduct() {
+      try {
+        const { data, error } = await supabase
+          .from('products')
+          .select(`*, category:categories(name)`)
+          .eq('slug', slug)
+          .single();
+
+        if (error) throw error;
+        setProduct(data);
+      } catch (error) {
+        console.error('Error fetching product:', error);
+      } finally {
+        setLoading(false);
+      }
+    }
+    fetchProduct();
+  }, [slug]);
+
+  if (loading) {
+    return (
+      <div className="min-h-[70vh] flex items-center justify-center bg-brand-bg">
+        <Loader2 className="w-10 h-10 text-brand-green animate-spin" />
+      </div>
+    );
+  }
 
   if (!product) {
     return (
@@ -32,11 +76,11 @@ export default function ProductDetails() {
           
           <div className="relative aspect-square rounded-3xl overflow-hidden bg-gray-100 border border-brand-border shadow-sm">
             <img 
-              src={product.image} 
+              src={product.image_url} 
               alt={product.name} 
               className="w-full h-full object-cover" 
             />
-            {!product.isAvailable && (
+            {!product.is_available && (
               <div className="absolute inset-0 bg-white/60 backdrop-blur-sm flex items-center justify-center">
                 <span className="bg-brand-text text-white px-6 py-3 rounded-md font-medium text-lg">Out of Stock</span>
               </div>
@@ -46,7 +90,7 @@ export default function ProductDetails() {
           <div className="flex flex-col justify-center">
             <div className="mb-2">
               <span className="bg-brand-green-light text-brand-green text-xs font-bold px-3 py-1 rounded-full uppercase tracking-wider">
-                {product.category}
+                {product.category?.name || 'Uncategorized'}
               </span>
             </div>
             
@@ -64,8 +108,20 @@ export default function ProductDetails() {
 
             <div className="flex items-center gap-4 mb-8">
               <button 
-                onClick={() => addToCart(product)}
-                disabled={!product.isAvailable}
+                onClick={() => {
+                  if (!user) {
+                    openAuthModal(); // <-- Trigger Modal if not logged in
+                  } else {
+                    addToCart({
+                      id: product.id,
+                      name: product.name,
+                      price: product.price,
+                      image: product.image_url,
+                      unit: product.unit
+                    });
+                  }
+                }}
+                disabled={!product.is_available}
                 className="flex-1 flex items-center justify-center gap-2 bg-brand-green text-white px-8 py-4 rounded-md font-medium hover:bg-brand-green-dark transition-all shadow-sm hover:shadow-md disabled:opacity-50 disabled:cursor-not-allowed"
               >
                 <Plus className="w-5 h-5" />

@@ -3,7 +3,7 @@ import { Trash2, ArrowRight, Minus, Plus } from 'lucide-react';
 import { useCart } from '../context/CartContext';
 
 export default function Cart() {
-  const { cart, removeFromCart, updateQuantity, cartTotal } = useCart();
+  const { cart, removeFromCart, updateQuantity, cartTotal, clearCart } = useCart();
 
   if (cart.length === 0) {
     return (
@@ -20,7 +20,16 @@ export default function Cart() {
   return (
     <div className="bg-brand-bg min-h-screen py-12 px-4">
       <div className="max-w-4xl mx-auto">
-        <h1 className="text-3xl font-bold tracking-tight text-brand-green-dark mb-8">Shopping Cart</h1>
+        <div className="flex flex-col md:flex-row md:items-center justify-between mb-8 gap-4">
+          <h1 className="text-3xl font-bold tracking-tight text-brand-green-dark">Shopping Cart</h1>
+          <button 
+            onClick={clearCart} 
+            className="text-red-500 font-medium text-sm hover:text-red-700 flex items-center gap-2 border border-red-200 bg-red-50 px-4 py-2 rounded-md transition-colors w-fit"
+          >
+            <Trash2 className="w-4 h-4" />
+            Clear Entire Cart
+          </button>
+        </div>
 
         <div className="bg-white rounded-2xl border border-brand-border shadow-sm overflow-hidden">
           <div className="divide-y divide-brand-border">
